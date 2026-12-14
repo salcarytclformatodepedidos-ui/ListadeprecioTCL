@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LISTA DE PRECIO TCL</title>
+    <!-- Favicon Oficial de TCL -->
+    <link rel="icon" type="image/png" href="https://tcl-venezuela.com/wp-content/uploads/2022/11/logo.svg">
+    <!-- Librerías jsPDF y jsPDF-AutoTable para generar el archivo PDF del pedido -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* --- ESTILOS GENERALES Y RESETS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #5a5959 0%, #252525 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+        /* --- SECCIÓN 1: PORTADA PRINCIPAL --- */
+        .cover-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 100vh;
+            text-align: center;
+            padding: 2rem;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .cover-section.hidden {
+            display: none;
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        .logo-container {
+            max-width: 280px;
+            margin-bottom: 2.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+        .logo-container:hover {
+            transform: scale(1.05);
+        }
+        .logo-img {
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 10px 20px rgba(228, 0, 43, 0.2));
+        }
+        .subtitle {
+            font-size: 1.3rem;
+            color: #aaaaaa;
+            margin-bottom: 3.5rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: fadeIn 1.5s ease-in-out;
+        }
+        .btn-catalog {
+            display: inline-block;
+            padding: 14px 40px;
+            background-color: #e4002b;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            border-radius: 30px;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(228, 0, 43, 0.4);
+        }
+        .btn-catalog:hover {
+            background-color: #ff1e43;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(228, 0, 43, 0.6);
+        }
+        /* --- SECCIÓN 2: INTERFAZ DEL CATÁLOGO --- */
+        .catalog-section {
+            width: 100%;
+            max-width: 1300px;
+            padding: 2rem 2rem 6rem 2rem;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        .catalog-section.visible {
+            display: block;
+            opacity: 1;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1.5rem;
+        }
+        .logo-nav img {
+            height: 35px;
+            filter: drop-shadow(0 2px 10px rgba(228, 0, 43, 0.3));
+        }
+        .btn-back {
+            text-decoration: none;
+            color: #aaaaaa;
+            font-weight: 500;
+            font-size: 0.95rem;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        .btn-back:hover {
+            color: #e4002b;
+            transform: translateX(-3px);
+        }
+        /* Panel de Categorías */
+        .categories-container {
+            background: rgba(61, 51, 51, 0.493);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(155, 141, 141, 0.781);
+            backdrop-filter: blur(10px);
+            margin-bottom: 2.5rem;
+        }
+        .category-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #e4002b;
+            text-transform: uppercase;
+            margin-bottom: 1.2rem;
+            letter-spacing: 2px;
+        }
+        .grid-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .btn-cat {
+            display: none; /* Oculto por defecto hasta confirmar productos */
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 16px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: left;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-cat:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .btn-cat.active {
+            background: #e4002b;
+            border-color: #e4002b;
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(228, 0, 43, 0.4);
+        }
+        /* Tabla de Productos */
+        .table-container {
+            background: rgba(61, 51, 51, 0.493);
+            border-radius: 16px;
+            overflow: hidden;
+            display: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            width: 100%;
+        }
+        .table-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+            min-width: 900px;
+        }
+        th {
+            background-color: rgba(255, 255, 255, 0.04);
+            color: #ffffff;
+            padding: 12px 10px;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            vertical-align: middle;
+            color: #dddddd;
+        }
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: #ffffff;
+        }
+        .product-code {
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+        }
+        .price-badge {
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+        .price-cond {
+            font-size: 0.7rem;
+            color: #888888;
+            display: block;
+            text-transform: none;
+            font-weight: 400;
+            margin-top: 4px;
+        }
+        .empty-message {
+            text-align: center;
+            color: #888888;
+            padding: 3rem !important;
+            font-size: 1rem;
+        }
+
+        /* --- CONTROLES DE CANTIDAD Y BULTO PARA EL PEDIDO --- */
+        .qty-wrapper {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            max-width: 135px;
+        }
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .qty-control.has-qty {
+            border-color: #57ff57;
+            box-shadow: 0 0 8px rgba(87, 255, 87, 0.25);
+        }
+        .qty-control.is-invalid {
+            border-color: #ff4d6d;
+            box-shadow: 0 0 10px rgba(255, 77, 109, 0.55);
+            background: rgba(228, 0, 43, 0.18);
+        }
+        .qty-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border: none;
+            width: 28px;
+            height: 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .qty-btn:hover {
+            background: #e4002b;
+        }
+        .qty-input {
+            width: 56px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            color: #ffffff;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+        .qty-input::-webkit-outer-spin-button,
+        .qty-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .bulto-hint {
+            font-size: 0.68rem;
+            color: #93c5fd;
+            letter-spacing: 0.2px;
+            text-align: center;
+            line-height: 1.25;
+        }
+        .bulto-alert {
+            font-size: 0.68rem;
+            color: #ff8fa3;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        /* --- BARRA FLOTANTE DE PEDIDO --- */
+        .order-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 94%;
+            max-width: 920px;
+            background: rgba(24, 28, 38, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 12px 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            z-index: 9000;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+        .order-bar.visible {
+            display: flex;
+        }
+
+        /* --- MODAL DE TIENDA Y ENVÍO A WHATSAPP --- */
+        .store-modal-backdrop {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .store-modal-backdrop.open {
+            display: flex;
+        }
+        .store-modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: #1f2430;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            color: #ffffff;
+        }
+        .store-input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #ffffff;
+            font-size: 0.95rem;
+            margin-top: 6px;
+            margin-bottom: 18px;
+            outline: none;
+        }
+        .store-input:focus {
+            border-color: #22c55e;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* --- MODAL ADAPTADO A TELÉFONOS --- */
+        #imageModal {
+            padding: 10px;
+        }
+        #imageModal div {
+            max-width: 95% !important;
+            max-height: 85% !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #modalImg {
+            width: 100%;
+            height: auto;
+            max-height: 75vh;
+            object-fit: contain;
+        }
+        /* --- REGLAS EXCLUSIVAS PARA MÓVILES --- */
+        @media (max-width: 768px) {
+            .logo-container {
+                max-width: 180px;
+                margin-bottom: 1.5rem;
+            }
+            .subtitle {
+                font-size: 1rem;
+                letter-spacing: 2px;
+                margin-bottom: 2.5rem;
+            }
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                margin-bottom: 1.5rem;
+                text-align: center;
+            }
+            .logo-nav img {
+                height: 28px;
+            }
+            .categories-container {
+                padding: 1rem;
+                margin-bottom: 1.5rem;
+            }
+            .grid-categories {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .btn-cat {
+                padding: 12px 10px;
+                font-size: 0.85rem;
+                text-align: center;
+            }
+            .order-bar {
+                flex-direction: column;
+                text-align: center;
+                padding: 12px 14px;
+                bottom: 10px;
+            }
+        }
+        #printContainer {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            width: 100%;
+            visibility: hidden;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                display: block !important;
+            }
+            #coverSection, #catalogSection, #imageModal, #orderFloatingBar, #storeOrderModal {
+                display: none !important;
+            }
+            #printContainer {
+                position: static !important;
+                visibility: visible !important;
+                display: block !important;
+                width: 100%;
+                padding: 10px;
+                font-family: Arial, sans-serif;
+            }
+            .print-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 2px solid #e4002b;
+                padding-bottom: 10px;
+                margin-bottom: 15px;
+            }
+            .print-cat-title {
+                background-color: #e4002b;
+                color: #ffffff;
+                padding: 6px 12px;
+                font-size: 13px;
+                font-weight: bold;
+                text-transform: uppercase;
+                margin-top: 18px;
+                margin-bottom: 6px;
+                border-radius: 4px;
+                page-break-after: avoid;
+            }
+            .print-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
+                min-width: auto !important;
+                margin-bottom: 15px;
+            }
+            .print-table th {
+                background-color: #f2f2f2 !important;
+                color: #000000 !important;
+                border: 1px solid #cccccc;
+                padding: 6px;
+                text-align: left;
+                font-size: 10px;
+            }
+            .print-table td {
+                border: 1px solid #dddddd;
+                padding: 6px;
+                color: #111111 !important;
+            }
+            .print-table tr {
+                page-break-inside: avoid;
+            }
+        }
+        /* --- ESTILOS DE PROMOCIÓN --- */
+        .promo-badge {
+            display: inline-block;
+            background-color: #e4002b;
+            color: #ffffff;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            letter-spacing: 0.5px;
+            vertical-align: middle;
+            text-transform: uppercase;
+        }
+        tr.promo-row td {
+            background-color: rgba(228, 0, 43, 0.14);
+            border-bottom-color: rgba(228, 0, 43, 0.35);
+        }
+        tr.promo-row:hover td {
+            background-color: rgba(228, 0, 43, 0.22);
+        }
+        tr.promo-row .product-code,
+        tr.promo-row .price-badge {
+            color: #ff4d6d !important;
+        }
+
+        @media print {
+            .promo-badge {
+                background-color: #e4002b !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print-table tr.promo-row td {
+                background-color: #ffe5ea !important;
+                color: #b30021 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- SECCIÓN 1: PORTADA PRINCIPAL -->
+    <section id="coverSection" class="cover-section">
+        <div class="logo-container">
+            <img src="https://tcl-venezuela.com/wp-content/uploads/2022/11/logo.svg" alt="TCL Logo" class="logo-img">
+        </div>
+        <p class="subtitle" style="margin-bottom: 1rem;">Lista de Productos y Precios</p>
+        <p id="fechaVigenciaText" style="font-size: 0.95rem; color: #e4002b; font-weight: 600; letter-spacing: 1.5px; margin-bottom: 3rem; text-transform: uppercase;">Cargando vigencia...</p>
+        <button class="btn-catalog" onclick="irAlCatalogo()">Ver Catálogo</button>
+    </section>
+
+    <!-- SECCIÓN 2: INTERFAZ DEL CATÁLOGO -->
+    <main id="catalogSection" class="catalog-section">
+        <header class="header">
+            <div class="logo-nav">
+                <img src="https://tcl-venezuela.com/wp-content/uploads/2022/11/logo.svg" alt="TCL">
+            </div>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <button id="btnExportarPDF" onclick="exportarListaPDF()" style="background-color: #e4002b; color: #ffffff; border: none; padding: 10px 20px; border-radius: 25px; font-weight: 600; font-size: 0.85rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(228, 0, 43, 0.4); transition: all 0.3s ease;" onmouseover="this.style.backgroundColor='#ff1e43'" onmouseout="this.style.backgroundColor='#e4002b'">
+                    📄 Exportar PDF
+                </button>
+                <button class="btn-back" onclick="volverAlInicio()">← Volver al Inicio</button>
+            </div>
+        </header>
+
+        <section class="categories-container">
+            <h2 class="category-title">Productos</h2>
+            <div class="grid-categories">
+                <button id="btn-AIRES" class="btn-cat" onclick="selectCategory('AIRES', this)">Aires</button>
+                <button id="btn-FREEZER" class="btn-cat" onclick="selectCategory('FREEZER', this)">Freezer</button>
+                <button id="btn-LAVADORA" class="btn-cat" onclick="selectCategory('LAVADORA', this)">Lavadora</button>
+                <button id="btn-NEVERAS" class="btn-cat" onclick="selectCategory('NEVERAS', this)">Neveras</button>
+                <button id="btn-TV" class="btn-cat" onclick="selectCategory('TV', this)">TV</button>
+            </div>
+        </section>
+
+        <section class="table-container" id="productTableContainer">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Cant. por Bulto</th>
+                            <th>Precio LISTA <span class="price-cond">Monto Fijo</span></th>
+                            <th>Precio 2 <span class="price-cond">3% Desc. - 30 días</span></th>
+                            <th>Precio 3 <span class="price-cond">5% Desc. - 7 dias</span></th>
+                            <th>Precio 4 <span class="price-cond">5%+2% Desc. P.P+P.FIN</span></th>
+                            <th>Imagen</th>
+                            <th style="text-align: center;">Pedido <span class="price-cond">Cant. Elegida</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <!-- Rellenado dinámico mediante JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Barra Flotante de Resumen del Pedido -->
+        <div id="orderFloatingBar" class="order-bar">
+            <div style="font-size: 0.9rem; color: #f1f1f1;">
+                <strong style="color: #57ff57;" id="orderSummaryText">0 productos seleccionados</strong>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button onclick="limpiarPedido()" style="background: rgba(255,255,255,0.1); color: #dddddd; border: 1px solid rgba(255,255,255,0.2); padding: 8px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+                    Limpiar
+                </button>
+                <button onclick="abrirModalTiendaPedido()" style="background-color: #16a34a; color: #ffffff; border: none; padding: 9px 18px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.45);">
+                    📲 Enviar Pedido
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal para colocar Nombre de la Tienda y Adjuntar PDF por WhatsApp -->
+        <div id="storeOrderModal" class="store-modal-backdrop">
+            <div class="store-modal-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3 style="font-size: 1.05rem; color: #ffffff;">Enviar Pedido en PDF</h3>
+                    <button type="button" onclick="cerrarModalTiendaPedido()" style="background: transparent; border: none; color: #aaaaaa; font-size: 1.5rem; cursor: pointer; line-height: 1;">&times;</button>
+                </div>
+                <p style="font-size: 0.85rem; color: #cccccc; line-height: 1.45; margin-bottom: 14px;">
+                    Escribe el <strong>nombre de la tienda</strong>. Se preparará el archivo <strong>PDF</strong> para adjuntarlo directo en <strong>WhatsApp</strong> al chat de tu vendedor.
+                </p>
+
+                <label for="inputNombreTienda" style="display: block; font-size: 0.8rem; font-weight: 700; color: #ffd54f; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Nombre de la Tienda *
+                </label>
+                <input type="text" id="inputNombreTienda" class="store-input" placeholder="Ej. Inversiones El Sol / Tienda Centro">
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
+                    <button type="button" onclick="cerrarModalTiendaPedido()" style="background: rgba(255,255,255,0.1); color: #dddddd; border: 1px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btnCompartirPdfWp" onclick="procesarPedidoPdf()" style="background-color: #16a34a; color: #ffffff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);">
+                        📲 Adjuntar PDF a WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="imageModal" class="custom-modal" style="display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); align-items: center; justify-content: center;">
+            <span onclick="closeImageModal()" style="position: absolute; top: 20px; right: 35px; color: #fff; font-size: 40px; font-weight: bold; cursor: pointer;">&times;</span>
+            <div style="max-width: 80%; max-height: 80%;">
+                <img id="modalImg" src="" alt="Vista previa del producto" style="width: 100%; height: auto; border-radius: 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+            </div>
+        </div>
+    </main>
+
+    <!-- CONTENEDOR PARA EL PDF -->
+    <div id="printContainer"></div>
+
+    <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwmPOceProWJtEcwk5vetJ197ZUOUKrGPID5WO4VTMdaAU3b_icXdFLwygxJS4bj4n0VA/exec?hoja=1";
+
+    let dataset = {
+        'TV': [],
+        'AIRES': [],
+        'FREEZER': [],
+        'LAVADORA': [],
+        'NEVERAS': []
+    };
+
+    let carritoPedido = {};
+    let alertasBulto = {};
+    let estaDescargando = true;
+
+    async function cargarDatosDesdeSheet() {
+        estaDescargando = true;
+        try {
+            const separador = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+            const urlSinCache = APPS_SCRIPT_URL + separador + "t=" + Date.now();
+            const response = await fetch(urlSinCache, {
+                method: 'GET',
+                redirect: 'follow',
+                cache: 'no-store'
+            });
+            const data = await response.json();
+            if (data.productos) {
+                dataset = data.productos;
+                const fechaElemento = document.getElementById('fechaVigenciaText');
+                if (fechaElemento && data.fechaVigencia) {
+                    fechaElemento.textContent = "VIGENCIA: " + data.fechaVigencia;
+                }
+            } else {
+                dataset = data;
+            }
+            verificarBotonesCategorias();
+        } catch (error) {
+            console.error("Error cargando los productos desde Apps Script:", error);
+        } finally {
+            estaDescargando = false;
+        }
+    }
+
+    function irAlCatalogo() {
+        const portada = document.getElementById('coverSection');
+        const catalogo = document.getElementById('catalogSection');
+        portada.classList.add('hidden');
+        setTimeout(() => {
+            catalogo.classList.add('visible');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 400);
+    }
+
+    function volverAlInicio() {
+        const portada = document.getElementById('coverSection');
+        const catalogo = document.getElementById('catalogSection');
+        catalogo.classList.remove('visible');
+        setTimeout(() => {
+            portada.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 200);
+    }
+
+    // --- LECTURA DEL NÚMERO DE BULTO Y VALIDACIÓN DE MÚLTIPLOS ---
+    function obtenerBultoProducto(prod) {
+        if (!prod) return 1;
+        const raw = prod.cantBulto ?? prod.bulto ?? prod.unidadesPorBulto ?? prod.cant_bulto ?? 1;
+        const match = String(raw).match(/\d+/);
+        const num = match ? parseInt(match[0], 10) : parseInt(raw, 10);
+        return Number.isFinite(num) && num > 0 ? num : 1;
+    }
+
+    function esPorBulto(prod) {
+        if (!prod) return false;
+        const bulto = obtenerBultoProducto(prod);
+        if (bulto <= 1) return false;
+
+        if (typeof prod.porBulto === 'boolean') return prod.porBulto;
+        if (typeof prod.soloBulto === 'boolean') return prod.soloBulto;
+        const textoModo = String(prod.unidadVenta || prod.tipoVenta || prod.venta || '').toLowerCase();
+        if (textoModo) {
+            return textoModo.includes('bulto');
+        }
+        return true;
+    }
+
+    function obtenerClaveProducto(categoria, codigo) {
+        return `${String(categoria).toUpperCase()}||${String(codigo)}`;
+    }
+
+    function renderizarEstadoFilaBulto(clave, prod, qtyActual) {
+        const bulto = obtenerBultoProducto(prod);
+        const porBulto = esPorBulto(prod);
+        const mensajeAlerta = alertasBulto[clave] || '';
+
+        const inputEl = document.querySelector(`.qty-input[data-key="${CSS.escape(clave)}"]`);
+        const wrapper = inputEl ? inputEl.closest('.qty-control') : null;
+        const hintEl = document.querySelector(`.bulto-hint[data-hint-key="${CSS.escape(clave)}"]`);
+        const alertEl = document.querySelector(`.bulto-alert[data-alert-key="${CSS.escape(clave)}"]`);
+
+        if (wrapper) {
+            wrapper.classList.toggle('is-invalid', Boolean(mensajeAlerta));
+            wrapper.classList.toggle('has-qty', !mensajeAlerta && qtyActual > 0);
+        }
+
+        if (alertEl) {
+            alertEl.textContent = mensajeAlerta;
+            alertEl.style.display = mensajeAlerta ? 'block' : 'none';
+        }
+
+        if (hintEl && porBulto) {
+            if (mensajeAlerta) {
+                hintEl.style.display = 'none';
+            } else {
+                hintEl.style.display = 'block';
+                const numBultos = Math.floor(qtyActual / bulto);
+                hintEl.textContent = numBultos > 0
+                    ? `${numBultos} ${numBultos === 1 ? 'bulto' : 'bultos'} (${qtyActual} unid.)`
+                    : `Múltiplos de ${bulto} unid.`;
+            }
+        }
+    }
+
+    function actualizarCantidadPedido(categoria, codigo, nuevaCantidad) {
+        const catUpper = String(categoria).toUpperCase();
+        const clave = obtenerClaveProducto(catUpper, codigo);
+        const lista = dataset[categoria] || dataset[catUpper] || [];
+        const prod = lista.find(p => String(p.codigo) === String(codigo));
+        if (!prod) return;
+
+        const qty = Math.max(0, Math.floor(Number(nuevaCantidad) || 0));
+        const bulto = obtenerBultoProducto(prod);
+        const porBulto = esPorBulto(prod);
+
+        const inputEl = document.querySelector(`.qty-input[data-key="${CSS.escape(clave)}"]`);
+        if (inputEl) {
+            inputEl.value = qty;
+        }
+
+        if (porBulto && qty > 0 && (qty % bulto !== 0)) {
+            const sugeridoMenor = Math.floor(qty / bulto) * bulto;
+            const sugeridoMayor = sugeridoMenor + bulto;
+            const msg = `⚠️ Debe ser múltiplo de ${bulto} (ej. ${sugeridoMenor > 0 ? sugeridoMenor + ' o ' : ''}${sugeridoMayor})`;
+            alertasBulto[clave] = msg;
+            delete carritoPedido[clave];
+            renderizarEstadoFilaBulto(clave, prod, 0);
+            actualizarBarraPedido();
+            alert(`"${prod.codigo}" se maneja por bulto de ${bulto} unidades. ${qty} no es múltiplo de ${bulto}; usa múltiplos como ${sugeridoMenor > 0 ? sugeridoMenor + ' o ' : ''}${sugeridoMayor}.`);
+            return;
+        }
+
+        delete alertasBulto[clave];
+        const numBultos = porBulto ? Math.floor(qty / bulto) : 0;
+
+        if (qty === 0) {
+            delete carritoPedido[clave];
+        } else {
+            carritoPedido[clave] = {
+                categoria: catUpper,
+                codigo: prod.codigo,
+                descripcion: prod.descripcion,
+                cantBulto: bulto,
+                cantidad: qty,
+                porBulto: porBulto,
+                numBultos: numBultos
+            };
+        }
+
+        renderizarEstadoFilaBulto(clave, prod, qty);
+        actualizarBarraPedido();
+    }
+
+    function cambiarCantidadPaso(categoria, codigo, direccion) {
+        const catUpper = String(categoria).toUpperCase();
+        const clave = obtenerClaveProducto(catUpper, codigo);
+        const lista = dataset[categoria] || dataset[catUpper] || [];
+        const prod = lista.find(p => String(p.codigo) === String(codigo));
+        if (!prod) return;
+
+        const bulto = obtenerBultoProducto(prod);
+        const porBulto = esPorBulto(prod);
+        const paso = porBulto ? bulto : 1;
+
+        const inputEl = document.querySelector(`.qty-input[data-key="${CSS.escape(clave)}"]`);
+        const valorActual = carritoPedido[clave]?.cantidad ?? (Math.max(0, Math.floor(Number(inputEl?.value) || 0)));
+        const base = (porBulto && valorActual % bulto !== 0)
+            ? Math.floor(valorActual / bulto) * bulto
+            : valorActual;
+
+        actualizarCantidadPedido(categoria, codigo, base + (direccion * paso));
+    }
+
+    function limpiarPedido() {
+        carritoPedido = {};
+        alertasBulto = {};
+        document.querySelectorAll('.qty-input').forEach(inp => {
+            inp.value = 0;
+            const wrapper = inp.closest('.qty-control');
+            if (wrapper) {
+                wrapper.classList.remove('has-qty');
+                wrapper.classList.remove('is-invalid');
+            }
+        });
+        document.querySelectorAll('.bulto-alert').forEach(a => {
+            a.textContent = '';
+            a.style.display = 'none';
+        });
+        document.querySelectorAll('.bulto-hint[data-bulto-step]').forEach(h => {
+            const step = h.getAttribute('data-bulto-step');
+            h.style.display = 'block';
+            h.textContent = `Múltiplos de ${step} unid.`;
+        });
+        actualizarBarraPedido();
+    }
+
+    function actualizarBarraPedido() {
+        const items = Object.values(carritoPedido);
+        const totalProductos = items.length;
+        const totalUnidades = items.reduce((acc, it) => acc + it.cantidad, 0);
+        const pendientes = Object.keys(alertasBulto).length;
+
+        const bar = document.getElementById('orderFloatingBar');
+        const summaryText = document.getElementById('orderSummaryText');
+
+        if (bar && summaryText) {
+            if (totalProductos > 0 || pendientes > 0) {
+                bar.classList.add('visible');
+                const extraAlerta = pendientes > 0 ? ` · ⚠️ ${pendientes} por corregir` : '';
+                summaryText.textContent = `${totalProductos} ${totalProductos === 1 ? 'producto' : 'productos'} (${totalUnidades} ${totalUnidades === 1 ? 'unidad' : 'unidades'})${extraAlerta}`;
+            } else {
+                bar.classList.remove('visible');
+            }
+        }
+    }
+
+    function abrirModalTiendaPedido() {
+        if (Object.keys(alertasBulto).length > 0) {
+            alert("Hay cantidades por bulto que no son múltiplos exactos. Corrígelas antes de enviar el pedido.");
+            return;
+        }
+        const items = Object.values(carritoPedido).filter(it => it.cantidad > 0);
+        if (items.length === 0) {
+            alert("Selecciona al menos un producto agregando una cantidad en la columna Pedido.");
+            return;
+        }
+        const modal = document.getElementById('storeOrderModal');
+        if (modal) {
+            modal.classList.add('open');
+            setTimeout(() => {
+                document.getElementById('inputNombreTienda')?.focus();
+            }, 50);
+        }
+    }
+
+    function cerrarModalTiendaPedido() {
+        const modal = document.getElementById('storeOrderModal');
+        if (modal) modal.classList.remove('open');
+    }
+
+    function formatearCantidadPdf(item) {
+        if (item.porBulto && item.numBultos > 0) {
+            return `${item.numBultos} ${item.numBultos === 1 ? 'bulto' : 'bultos'} (${item.cantidad} unid.)`;
+        }
+        return String(item.cantidad);
+    }
+
+    function construirArchivoPdfPedido(nombreTienda) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error("No se pudo cargar la librería jsPDF. Verifica tu conexión a internet.");
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+
+        const items = Object.values(carritoPedido).filter(it => it.cantidad > 0);
+        const fechaHoy = new Date().toLocaleDateString('es-VE');
+        const vigenciaTexto = document.getElementById('fechaVigenciaText')?.textContent || '';
+
+        doc.setFillColor(228, 0, 43);
+        doc.rect(14, 14, 188, 2, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(15);
+        doc.setTextColor(17, 17, 17);
+        doc.text('SALCAR ELECTRONICS — TCL', 14, 23);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(90, 90, 90);
+        doc.text('SOLICITUD DE PEDIDO DEL CLIENTE', 14, 28.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(158, 0, 30);
+        doc.text(`TIENDA: ${nombreTienda.toUpperCase()}`, 14, 37);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(70, 70, 70);
+        doc.text(`Fecha de pedido: ${fechaHoy}`, 202, 23, { align: 'right' });
+        if (vigenciaTexto && vigenciaTexto !== 'Cargando vigencia...') {
+            doc.setTextColor(228, 0, 43);
+            doc.text(vigenciaTexto, 202, 28.5, { align: 'right' });
+        }
+
+        let cursorY = 43;
+
+        doc.setFillColor(253, 240, 242);
+        doc.rect(14, cursorY, 188, 7, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(158, 0, 30);
+        doc.text(`PRODUCTOS SELECCIONADOS (${items.length})`, 17, cursorY + 4.8);
+        cursorY += 8;
+
+        doc.autoTable({
+            startY: cursorY,
+            margin: { left: 14, right: 14 },
+            head: [['CÓDIGO', 'DESCRIPCIÓN', 'BULTO', 'CANTIDAD ELEGIDA']],
+            body: items.map(it => [
+                String(it.codigo),
+                String(it.descripcion),
+                `${it.cantBulto} Unid.`,
+                formatearCantidadPdf(it)
+            ]),
+            theme: 'grid',
+            headStyles: {
+                fillColor: [37, 37, 37],
+                textColor: [255, 255, 255],
+                fontStyle: 'bold',
+                fontSize: 8.5,
+                halign: 'left'
+            },
+            bodyStyles: {
+                fontSize: 8.5,
+                textColor: [25, 25, 25],
+                cellPadding: 2.5
+            },
+            columnStyles: {
+                0: { cellWidth: 32, fontStyle: 'bold' },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 25, halign: 'center' },
+                3: { cellWidth: 42, halign: 'center', fontStyle: 'bold' }
+            }
+        });
+
+        cursorY = doc.lastAutoTable.finalY + 8;
+        const totalUnidades = items.reduce((acc, it) => acc + it.cantidad, 0);
+        if (cursorY > 255) {
+            doc.addPage();
+            cursorY = 18;
+        }
+
+        doc.setFillColor(244, 244, 245);
+        doc.rect(14, cursorY, 188, 9, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(20, 20, 20);
+        doc.text(`Tienda: ${nombreTienda}`, 17, cursorY + 6);
+        doc.text(`Líneas: ${items.length}   |   Total Unidades: ${totalUnidades}`, 199, cursorY + 6, { align: 'right' });
+
+        const tiendaLimpia = nombreTienda.replace(/[\\/:*?"<>|]/g, '-').trim();
+        const fechaLimpia = fechaHoy.replace(/\//g, '-');
+        const nombreArchivo = `Pedido_TCL_${tiendaLimpia}_${fechaLimpia}.pdf`;
+
+        const pdfBlob = doc.output('blob');
+        const pdfFile = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+
+        return { doc, pdfBlob, pdfFile, nombreArchivo };
+    }
+
+    async function procesarPedidoPdf() {
+        const nombreTienda = (document.getElementById('inputNombreTienda')?.value || '').trim();
+        if (!nombreTienda) {
+            alert("Por favor escribe el nombre de la tienda antes de continuar.");
+            document.getElementById('inputNombreTienda')?.focus();
+            return;
+        }
+
+        const items = Object.values(carritoPedido).filter(it => it.cantidad > 0);
+        if (items.length === 0) {
+            alert("No hay productos seleccionados en el pedido.");
+            return;
+        }
+
+        const btnCompartir = document.getElementById('btnCompartirPdfWp');
+        const textoOrig = btnCompartir ? btnCompartir.innerHTML : '📲 Adjuntar PDF a WhatsApp';
+        if (btnCompartir) {
+            btnCompartir.disabled = true;
+            btnCompartir.innerHTML = '⏳ Generando PDF...';
+        }
+
+        try {
+            const { doc, pdfFile, nombreArchivo } = construirArchivoPdfPedido(nombreTienda);
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                cerrarModalTiendaPedido();
+                await navigator.share({
+                    files: [pdfFile],
+                    title: `Pedido ${nombreTienda}`,
+                    text: `Pedido de la tienda ${nombreTienda}`
+                });
+            } else {
+                doc.save(nombreArchivo);
+                cerrarModalTiendaPedido();
+                const mensaje = encodeURIComponent(`Hola, envío el pedido en PDF de la tienda *${nombreTienda}* (archivo: ${nombreArchivo}).`);
+                window.open(`https://wa.me/?text=${mensaje}`, '_blank', 'noopener,noreferrer');
+            }
+        } catch (err) {
+            if (err && err.name !== 'AbortError') {
+                console.error("Error generando o compartiendo el PDF:", err);
+                alert("Ocurrió un error al generar el PDF: " + err.message);
+            }
+        } finally {
+            if (btnCompartir) {
+                btnCompartir.disabled = false;
+                btnCompartir.innerHTML = textoOrig;
+            }
+        }
+    }
+
+    let renderActualId = 0;
+
+    function selectCategory(category, element) {
+        document.querySelectorAll('.btn-cat').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+
+        const tableContainer = document.getElementById('productTableContainer');
+        const tableBody = document.getElementById('productTableBody');
+
+        const esteRender = ++renderActualId;
+
+        tableBody.innerHTML = '';
+        tableContainer.style.display = 'block';
+
+        if (estaDescargando) {
+            tableBody.innerHTML = `<tr><td colspan="9" class="empty-message">Cargando productos de ${category}...</td></tr>`;
+            const esperarDatos = setInterval(() => {
+                if (esteRender !== renderActualId) {
+                    clearInterval(esperarDatos);
+                    return;
+                }
+                if (!estaDescargando) {
+                    clearInterval(esperarDatos);
+                    selectCategory(category, element);
+                }
+            }, 200);
+            return;
+        }
+
+        const allProducts = dataset[category] || [];
+        const products = allProducts.filter(prod => prod.mostrar === true);
+
+        if (products.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="9" class="empty-message">No se encontraron productos registrados bajo la categoría ${category} en este momento.</td></tr>`;
+            return;
+        }
+
+        let indice = 0;
+        const tamanoLote = 8;
+
+        function pintarSiguienteLote() {
+            if (esteRender !== renderActualId) return;
+
+            const fragmento = document.createDocumentFragment();
+            const limite = Math.min(indice + tamanoLote, products.length);
+
+            for (; indice < limite; indice++) {
+                const prod = products[indice];
+                const p1 = Number(prod.precio1) || 0;
+                const p2 = Number(prod.precio2) || (p1 * 0.97);
+                const p3 = Number(prod.precio3) || (p1 * 0.95);
+                const p4 = Number(prod.precio4) || ((p1 * 0.95) * 0.98);
+
+                const esPromo = Boolean(prod.promocion);
+                const badgePromo = esPromo
+                    ? `<span style="display:inline-block; background:#e4002b; color:#ffffff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; margin-left:6px; vertical-align:middle; letter-spacing:0.5px;">PROMO</span>`
+                    : '';
+
+                const bultoVal = obtenerBultoProducto(prod);
+                const porBulto = esPorBulto(prod);
+
+                const colorCodigo = esPromo ? '#ff4d6d' : '#ffffff';
+                const colorP1     = esPromo ? '#ff4d6d' : '#ffffff';
+                const colorP23    = esPromo ? '#ff4d6d' : '#dddddd';
+                const colorP4     = esPromo ? '#ff4d6d' : '#57ff57';
+
+                const imgContent = prod.imgUrl ?
+                    `<img src="${prod.imgUrl}" loading="lazy" alt="${prod.codigo}" onclick="openImageModal('${prod.imgUrl}')" style="width: 55px; height: 55px; object-fit: contain; background: #ffffff; border-radius: 8px; padding: 4px; cursor: pointer; transition: transform 0.2s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.4);" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'" title="Clic para ampliar">` :
+                    `<span style="color:#777; font-size:0.85rem;">Sin imagen</span>`;
+
+                const clave = obtenerClaveProducto(category, prod.codigo);
+                const itemCarrito = carritoPedido[clave];
+                const alertaMsg = alertasBulto[clave] || '';
+                const qtyActual = itemCarrito?.cantidad || 0;
+                const codigoEscapado = String(prod.codigo).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const catEscapada = String(category).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                const hintTexto = porBulto
+                    ? (itemCarrito?.numBultos > 0
+                        ? `${itemCarrito.numBultos} ${itemCarrito.numBultos === 1 ? 'bulto' : 'bultos'} (${qtyActual} unid.)`
+                        : `Múltiplos de ${bultoVal} unid.`)
+                    : '';
+
+                const estadoClase = alertaMsg ? 'is-invalid' : (qtyActual > 0 ? 'has-qty' : '');
+
+                const row = document.createElement('tr');
+                if (esPromo) {
+                    row.style.backgroundColor = 'rgba(228, 0, 43, 0.14)';
+                }
+                row.innerHTML = `
+                    <td><span class="product-code" style="color: ${colorCodigo};">${prod.codigo}</span>${badgePromo}</td>
+                    <td style="${esPromo ? 'color: #ffb3c1;' : ''}">${prod.descripcion}</td>
+                    <td style="${esPromo ? 'color: #ffb3c1;' : ''}">${bultoVal} Unid.</td>
+                    <td class="price-badge" style="color: ${colorP1};">$${p1.toFixed(2)}</td>
+                    <td class="price-badge" style="color: ${colorP23};">$${p2.toFixed(2)}</td>
+                    <td class="price-badge" style="color: ${colorP23};">$${p3.toFixed(2)}</td>
+                    <td class="price-badge" style="color: ${colorP4};">$${p4.toFixed(2)}</td>
+                    <td>${imgContent}</td>
+                    <td style="text-align: center;">
+                        <div class="qty-wrapper">
+                            <div class="qty-control ${estadoClase}">
+                                <button type="button" class="qty-btn" onclick="cambiarCantidadPaso('${catEscapada}', '${codigoEscapado}', -1)">−</button>
+                                <input type="number" min="0" step="${porBulto ? bultoVal : 1}" class="qty-input" data-key="${clave.replace(/"/g, '&quot;')}" value="${qtyActual}" onchange="actualizarCantidadPedido('${catEscapada}', '${codigoEscapado}', this.value)">
+                                <button type="button" class="qty-btn" onclick="cambiarCantidadPaso('${catEscapada}', '${codigoEscapado}', 1)">+</button>
+                            </div>
+                            ${porBulto ? `<span class="bulto-hint" data-hint-key="${clave.replace(/"/g, '&quot;')}" data-bulto-step="${bultoVal}" style="display:${alertaMsg ? 'none' : 'block'};">${hintTexto}</span>` : ''}
+                            <span class="bulto-alert" data-alert-key="${clave.replace(/"/g, '&quot;')}" style="display:${alertaMsg ? 'block' : 'none'};">${alertaMsg}</span>
+                        </div>
+                    </td>
+                `;
+                fragmento.appendChild(row);
+            }
+
+            tableBody.appendChild(fragmento);
+
+            if (indice < products.length) {
+                requestAnimationFrame(pintarSiguienteLote);
+            }
+        }
+
+        requestAnimationFrame(pintarSiguienteLote);
+    }
+
+    function openImageModal(url) {
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImg');
+        modalImg.src = url;
+        modal.style.display = 'flex';
+    }
+
+    function closeImageModal() {
+        document.getElementById('imageModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('imageModal');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+        const storeModal = document.getElementById('storeOrderModal');
+        if (event.target === storeModal) {
+            cerrarModalTiendaPedido();
+        }
+    }
+
+    function verificarBotonesCategorias() {
+        document.querySelectorAll('.btn-cat').forEach(boton => {
+            const categoria = boton.id.replace('btn-', '').trim().toUpperCase();
+            const listaProductos = dataset[categoria] || [];
+            const productosActivos = listaProductos.filter(prod => prod.mostrar === true);
+
+            if (productosActivos.length > 0) {
+                boton.style.display = 'block';
+            } else {
+                boton.style.display = 'none';
+            }
+        });
+    }
+
+    async function exportarListaPDF() {
+        const btnExportar = document.getElementById('btnExportarPDF');
+        const textoOriginalBtn = btnExportar ? btnExportar.innerHTML : '📄 Exportar PDF';
+
+        if (btnExportar) {
+            btnExportar.disabled = true;
+            btnExportar.style.opacity = '0.85';
+            btnExportar.style.cursor = 'wait';
+            btnExportar.innerHTML = '⏳ Cargando...';
+        }
+
+        const tituloOriginal = document.title;
+
+        try {
+            while (estaDescargando) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            const printContainer = document.getElementById('printContainer');
+            const logoSrc = document.querySelector('.logo-nav img')?.src || '';
+            const vigenciaTexto = document.getElementById('fechaVigenciaText')?.textContent || '';
+
+            const soloFecha = vigenciaTexto.replace(/VIGENCIA:\s*/i, '').trim();
+            if (soloFecha && soloFecha !== 'Cargando vigencia...') {
+                const fechaSegura = soloFecha.replace(/\//g, '-');
+                document.title = `Lista de precios TCL - ${fechaSegura}`;
+            } else {
+                document.title = `Lista de precios TCL`;
+            }
+
+            let htmlContenido = `
+                <div class="print-header">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <img src="${logoSrc}" alt="Salcar Electronics" style="height: 45px; object-fit: contain;">
+                        <div>
+                            <span style="font-size: 18px; font-weight: 800; color: #111111; letter-spacing: 1px; text-transform: uppercase;">SALCAR ELECTRONICS</span><br>
+                            <span style="font-size: 11px; color: #666666; text-transform: uppercase;">Catálogo Oficial de Productos</span>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <strong style="font-size: 14px; color: #111111;">LISTA DE PRODUCTOS Y PRECIOS</strong><br>
+                        <span style="font-size: 12px; color: #e4002b; font-weight: bold;">${vigenciaTexto}</span><br>
+                    </div>
+                </div>
+            `;
+
+            let hayProductos = false;
+
+            for (const categoria in dataset) {
+                const productosActivos = (dataset[categoria] || []).filter(prod => prod.mostrar === true);
+
+                if (productosActivos.length > 0) {
+                    hayProductos = true;
+                    htmlContenido += `
+                        <div class="print-cat-title" style="
+                            margin-top: 18px;
+                            margin-bottom: 0;
+                            padding: 7px 12px;
+                            background-color: #fdf0f2;
+                            border-left: 5px solid #e4002b;
+                            border-top: 1px solid #f3c6cd;
+                            border-right: 1px solid #f3c6cd;
+                            color: #9e001e;
+                            font-size: 13.5px;
+                            font-weight: 800;
+                            letter-spacing: 0.8px;
+                            text-transform: uppercase;
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            break-after: avoid;
+                            page-break-after: avoid;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        ">
+                            <span>${categoria}</span>
+                            <span style="font-size: 10.5px; font-weight: 700; color: #e4002b; letter-spacing: 0.3px;">
+                                ${productosActivos.length} ${productosActivos.length === 1 ? 'producto' : 'productos'}
+                            </span>
+                        </div>
+                        <table class="print-table" style="margin-top: 0;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 8%; text-align: center;">Foto</th>
+                                    <th style="width: 11%;">Código</th>
+                                    <th style="width: 34%;">Descripción</th>
+                                    <th style="width: 7%;">Bulto</th>
+                                    <th style="width: 10%;">Precio-LISTA<br><small>Monto Fijo</small></th>
+                                    <th style="width: 10%;">Precio 2<br><small>3% - 30 días</small></th>
+                                    <th style="width: 10%;">Precio 3<br><small>5% - 7 días</small></th>
+                                    <th style="width: 10%;">Precio 4<br><small>5%+2% P.P.+P.FIN</small></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    productosActivos.forEach(prod => {
+                        const p1 = Number(prod.precio1) || 0;
+                        const p2 = Number(prod.precio2) || (p1 * 0.97);
+                        const p3 = Number(prod.precio3) || (p1 * 0.95);
+                        const p4 = Number(prod.precio4) || ((p1 * 0.95) * 0.98);
+
+                        const esPromo = Boolean(prod.promocion);
+                        const estiloFila = esPromo
+                            ? 'background-color: #ffe5ea; -webkit-print-color-adjust: exact; print-color-adjust: exact;'
+                            : '';
+                        const estiloTextoPromo = esPromo
+                            ? 'color: #b30021; font-weight: 700;'
+                            : '';
+                        const estiloP4 = esPromo
+                            ? 'color: #b30021;'
+                            : 'color: #007a00;';
+                        const badgePromo = esPromo
+                            ? `<span style="display:inline-block; background-color:#e4002b; color:#ffffff; font-size:8px; font-weight:800; padding:1px 4px; border-radius:3px; margin-left:4px; vertical-align:middle; -webkit-print-color-adjust:exact; print-color-adjust:exact;">PROMO</span>`
+                            : '';
+
+                        const imgHtml = prod.imgUrl
+                            ? `<img src="${prod.imgUrl}" style="width: 38px; height: 38px; object-fit: contain; display: block; margin: 0 auto;">`
+                            : `<span style="font-size: 9px; color: #999999;">N/A</span>`;
+
+                        htmlContenido += `
+                            <tr style="${estiloFila}">
+                                <td style="text-align: center; vertical-align: middle; padding: 4px; ${estiloFila}">${imgHtml}</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}"><strong>${prod.codigo}</strong>${badgePromo}</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}">${prod.descripcion}</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}">${prod.cantBulto} Unid.</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}">$${p1.toFixed(2)}</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}">$${p2.toFixed(2)}</td>
+                                <td style="vertical-align: middle; ${estiloFila} ${estiloTextoPromo}">$${p3.toFixed(2)}</td>
+                                <td style="vertical-align: middle; ${estiloFila}"><strong style="${estiloP4}">$${p4.toFixed(2)}</strong></td>
+                            </tr>
+                        `;
+                    });
+
+                    htmlContenido += `</tbody></table>`;
+                }
+            }
+
+            if (!hayProductos) {
+                alert("No hay productos disponibles para exportar en este momento.");
+                return;
+            }
+
+            printContainer.innerHTML = htmlContenido;
+
+            const imagenes = Array.from(printContainer.querySelectorAll('img'));
+            await Promise.all(imagenes.map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+
+            window.print();
+        } finally {
+            document.title = tituloOriginal;
+            if (btnExportar) {
+                btnExportar.disabled = false;
+                btnExportar.style.opacity = '1';
+                btnExportar.style.cursor = 'pointer';
+                btnExportar.style.backgroundColor = '#e4002b';
+                btnExportar.innerHTML = textoOriginalBtn;
+            }
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', cargarDatosDesdeSheet);
+    </script>
+</body>
+</html>
